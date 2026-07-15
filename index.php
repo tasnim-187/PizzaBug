@@ -1,11 +1,11 @@
 <?php
-// DB connection & session start
+// db and session
 require_once 'db.php';
 
-// handle add to cart
+// add to cart
 $success_msg = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
-    // redirect if not logged in
+    // check if user logged in
     if (!isset($_SESSION['customer_id'])) {
         header("Location: login.php?redirect=index.php");
         exit;
@@ -15,15 +15,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
     $size = isset($_POST['size']) ? trim($_POST['size']) : '';
     $quantity = isset($_POST['quantity']) ? intval($_POST['quantity']) : 1;
 
-    // validate inputs
+    // check inputs
     if ($quantity > 0 && in_array($size, ['Small', 'Medium', 'Large'])) {
-        // load pizza details
+        // get pizza details
         $stmt = $conn->prepare("SELECT * FROM pizzas WHERE id = ? AND is_available = 1");
         $stmt->execute([$pizza_id]);
         $pizza = $stmt->fetch();
 
         if ($pizza) {
-            // check size price
+            // size pricing
             $price = 0.0;
             if ($size === 'Small') {
                 $price = $pizza['price_small'];
@@ -33,15 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
                 $price = $pizza['price_large'];
             }
 
-            // unique key for cart
+            // cart item key
             $cart_key = $pizza_id . '-' . $size;
 
-            // init cart if empty
+            // init cart
             if (!isset($_SESSION['cart'])) {
                 $_SESSION['cart'] = [];
             }
 
-            // save to session
+            // save in session
             if (isset($_SESSION['cart'][$cart_key])) {
                 $_SESSION['cart'][$cart_key]['quantity'] += $quantity;
             } else {
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
     }
 }
 
-// get available pizzas
+// get all pizzas in stock
 try {
     $stmt = $conn->query("SELECT * FROM pizzas WHERE is_available = 1 ORDER BY id DESC");
     $pizzas = $stmt->fetchAll();
@@ -69,11 +69,11 @@ try {
     die("Error loading pizzas: " . $e->getMessage());
 }
 
-// header
+// navbar
 require_once 'header.php';
 ?>
 
-<!-- Hero Section -->
+<!-- hero -->
 <div class="bg-light py-5 mb-5 border-bottom">
     <div class="container py-3">
         <div class="row align-items-center g-5">
@@ -95,14 +95,14 @@ require_once 'header.php';
     </div>
 </div>
 
-<!-- Main Menu Section -->
+<!-- menu -->
 <div class="container my-5" id="menu">
     <div class="text-center mb-5">
         <h2 class="fw-bold">Our Signature Menu</h2>
         <div class="bg-danger mx-auto rounded" style="width: 60px; height: 4px;"></div>
     </div>
 
-    <!-- Alert Messages -->
+    <!-- alerts -->
     <?php if (isset($_GET['added']) && $_GET['added'] == 1): ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <div class="d-flex align-items-center gap-2">
@@ -113,29 +113,29 @@ require_once 'header.php';
         </div>
     <?php endif; ?>
 
-    <!-- Menu Grid -->
+    <!-- menu grid -->
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
         <?php if (count($pizzas) > 0): ?>
             <?php foreach ($pizzas as $pizza): ?>
                 <div class="col">
                     <div class="card h-100 pizza-card shadow-sm">
-                        <!-- Pizza Image -->
+                        <!-- pizza img -->
                         <div style="height: 220px; overflow: hidden; position: relative;">
                             <img src="<?= htmlspecialchars($pizza['image']) ?>" class="card-img-top w-100 h-100 object-fit-cover" alt="<?= htmlspecialchars($pizza['name']) ?>" onerror="this.src='https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?q=80&w=800&auto=format&fit=crop'">
-                            <!-- Category Badge -->
+                            <!-- category badge -->
                             <span class="position-absolute top-0 end-0 m-3 badge bg-danger fs-6">
                                 ৳<?= number_construct($pizza['price_small']) ?>
                             </span>
                         </div>
                         
-                        <!-- Card Body -->
+                        <!-- card details -->
                         <div class="card-body d-flex flex-column justify-content-between">
                             <div>
                                 <h5 class="card-title fw-bold"><?= htmlspecialchars($pizza['name']) ?></h5>
                                 <p class="card-text text-muted small"><?= htmlspecialchars($pizza['description']) ?></p>
                             </div>
                             
-                            <!-- Prices Display -->
+                            <!-- prices -->
                             <div class="my-3 border-top border-bottom py-2 bg-light rounded text-center">
                                 <div class="row g-0">
                                     <div class="col-4 border-end">
@@ -153,9 +153,10 @@ require_once 'header.php';
                                 </div>
                             </div>
                             
-                            <!-- Order Form -->
-                            <form onsubmit="addToCart(event, this)">
+                            <!-- form -->
+                            <form action="index.php" method="POST" onsubmit="addToCart(event, this)">
                                 <input type="hidden" name="pizza_id" value="<?= $pizza['id'] ?>">
+                                <input type="hidden" name="add_to_cart" value="1">
                                 
                                 <div class="row g-2 mb-3">
                                     <div class="col-8">
@@ -189,7 +190,7 @@ require_once 'header.php';
 </div>
 
 <?php
-// Helper logic to format numbers in case function not matching
+// number formatter function fallback
 function number_construct($num) {
     return number_format((float)$num, 2);
 }
@@ -256,6 +257,6 @@ function showToast(message) {
 }
 </script>
 <?php
-// Include footer layout
+// import footer
 require_once 'footer.php';
 ?>

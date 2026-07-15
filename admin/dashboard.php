@@ -1,13 +1,13 @@
 <?php
 require_once '../header.php';
 
-// auth check
+// check admin session
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
     header("Location: login.php");
     exit;
 }
 
-// get dashboard stats
+// fetch statistics
 $total_pizzas = 0;
 $pending_orders = 0;
 $preparing_orders = 0;
@@ -15,23 +15,23 @@ $completed_orders = 0;
 $total_revenue = 0.0;
 
 try {
-    // total pizzas count
+    // query total pizzas
     $stmt = $conn->query("SELECT COUNT(*) FROM pizzas");
     $total_pizzas = $stmt->fetchColumn();
 
-    // pending orders count
+    // query pending orders
     $stmt = $conn->query("SELECT COUNT(*) FROM orders WHERE status = 'Pending'");
     $pending_orders = $stmt->fetchColumn();
 
-    // preparing orders count
+    // query preparing orders
     $stmt = $conn->query("SELECT COUNT(*) FROM orders WHERE status = 'Preparing'");
     $preparing_orders = $stmt->fetchColumn();
 
-    // completed orders count
+    // query completed orders
     $stmt = $conn->query("SELECT COUNT(*) FROM orders WHERE status = 'Completed'");
     $completed_orders = $stmt->fetchColumn();
 
-    // revenue (completed only)
+    // sum total revenue
     $stmt = $conn->query("SELECT SUM(total_price) FROM orders WHERE status = 'Completed'");
     $revenue_fetch = $stmt->fetchColumn();
     $total_revenue = $revenue_fetch ? (float)$revenue_fetch : 0.0;
@@ -43,7 +43,7 @@ try {
 
 <div class="container my-5">
     <div class="row">
-        <!-- Sidebar Navigation (3 Columns) -->
+        <!-- sidebar nav -->
         <div class="col-lg-3 mb-4">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-danger text-white py-3">
@@ -73,7 +73,7 @@ try {
             </div>
         </div>
 
-        <!-- Main Dashboard Content (9 Columns) -->
+        <!-- dashboard stats main -->
         <div class="col-lg-9">
             <div class="d-flex justify-content-between align-items-end mb-4">
                 <div>
@@ -86,9 +86,9 @@ try {
                 </div>
             </div>
 
-            <!-- Stats Grid -->
+            <!-- metrics -->
             <div class="row g-3 mb-5">
-                <!-- Total Pizzas Card -->
+                <!-- pizza count metric -->
                 <div class="col-sm-6 col-md-4 col-xl-3">
                     <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
                         <div class="card-body">
@@ -101,7 +101,7 @@ try {
                     </div>
                 </div>
 
-                <!-- Pending Orders Card -->
+                <!-- pending count metric -->
                 <div class="col-sm-6 col-md-4 col-xl-3">
                     <div class="card shadow-sm border-0 border-start border-warning border-4 h-100">
                         <div class="card-body">
@@ -114,7 +114,7 @@ try {
                     </div>
                 </div>
 
-                <!-- Preparing Orders Card -->
+                <!-- preparing count metric -->
                 <div class="col-sm-6 col-md-4 col-xl-3">
                     <div class="card shadow-sm border-0 border-start border-info border-4 h-100">
                         <div class="card-body">
@@ -127,7 +127,7 @@ try {
                     </div>
                 </div>
 
-                <!-- Completed Revenue Card -->
+                <!-- total revenue metric -->
                 <div class="col-sm-6 col-md-4 col-xl-3">
                     <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
                         <div class="card-body">

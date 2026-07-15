@@ -1,15 +1,16 @@
 <?php
 require_once '../header.php';
 
-// auth check
+// check admin session
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
     header("Location: login.php");
     exit;
 }
 
 $success_msg = "";
+$error_msg = "";
 
-// toggle availability
+// toggle stock status
 if (isset($_GET['action']) && $_GET['action'] === 'toggle_status' && isset($_GET['id'])) {
     $id = intval($_GET['id']);
     try {
@@ -28,21 +29,21 @@ if (isset($_GET['action']) && $_GET['action'] === 'toggle_status' && isset($_GET
     }
 }
 
-// delete pizza
+// delete item
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $id = intval($_GET['id']);
     try {
-        // get image path to delete file from disk
+        // get image path
         $stmt = $conn->prepare("SELECT image FROM pizzas WHERE id = ?");
         $stmt->execute([$id]);
         $img = $stmt->fetchColumn();
         
-        // delete file if exists and is not default placeholder
+        // unlink image if not default
         if ($img && file_exists('../' . $img) && strpos($img, 'images/') === false) {
             @unlink('../' . $img);
         }
         
-        // delete db record (cascades to order details)
+        // delete from db
         $stmt = $conn->prepare("DELETE FROM pizzas WHERE id = ?");
         $stmt->execute([$id]);
         
@@ -53,7 +54,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])
     }
 }
 
-// add or update pizza
+// add/edit form post handler
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pizza'])) {
     $pizza_id = isset($_POST['pizza_id']) ? intval($_POST['pizza_id']) : 0;
     $name = trim($_POST['name']);
@@ -63,18 +64,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pizza'])) {
     $price_large = floatval($_POST['price_large']);
     $is_available = intval($_POST['is_available']);
     
-    // validate inputs
-    if (!empty($name) && !empty($description) && $price_small > 0 && $price_medium > 0 && $price_large > 0) {
-        
-        // handle image upload
+    // validate basic fields
+    if (empty($name)) {
+        $error_msg = "Pizza name is required.";
+    } elseif (empty($description)) {
+        $error_msg = "Description is required.";
+    } elseif ($price_small <= 0 || $price_medium <= 0 || $price_large <= 0) {
+        $error_msg = "Prices must be positive numbers.";
+    } else {
+        // upload image
         $image_path = "";
+        $upload_error = false;
+        
         if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
             $file_tmp = $_FILES['image']['tmp_name'];
             $file_name = $_FILES['image']['name'];
             $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
             
             if (in_array($file_ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-                // make sure upload directory exists
+                // create uploads folder if not exists
                 $upload_dir = '../uploads/';
                 if (!is_dir($upload_dir)) {
                     mkdir($upload_dir, 0777, true);
@@ -86,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pizza'])) {
                 if (move_uploaded_file($file_tmp, $dest_path)) {
                     $image_path = 'uploads/' . $new_file_name;
                     
-                    // delete old image if updating
+                    // unlink old image on update
                     if ($pizza_id > 0) {
                         $stmt = $conn->prepare("SELECT image FROM pizzas WHERE id = ?");
                         $stmt->execute([$pizza_id]);
@@ -95,39 +103,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pizza'])) {
                             @unlink('../' . $old_img);
                         }
                     }
+                } else {
+                    $error_msg = "Failed to save the uploaded image file.";
+                    $upload_error = true;
                 }
+            } else {
+                $error_msg = "Invalid file extension. Only JPG, JPEG, PNG, and WEBP images are allowed.";
+                $upload_error = true;
             }
+        } elseif (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $error_msg = "Error uploading image file. Code: " . $_FILES['image']['error'];
+            $upload_error = true;
         }
         
-        try {
-            if ($pizza_id > 0) {
-                // update existing record
-                if (!empty($image_path)) {
-                    $stmt = $conn->prepare("UPDATE pizzas SET name = ?, description = ?, price_small = ?, price_medium = ?, price_large = ?, image = ?, is_available = ? WHERE id = ?");
-                    $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $image_path, $is_available, $pizza_id]);
+        // save to db if no upload errors
+        if (!$upload_error) {
+            try {
+                if ($pizza_id > 0) {
+                    // update query
+                    if (!empty($image_path)) {
+                        $stmt = $conn->prepare("UPDATE pizzas SET name = ?, description = ?, price_small = ?, price_medium = ?, price_large = ?, image = ?, is_available = ? WHERE id = ?");
+                        $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $image_path, $is_available, $pizza_id]);
+                    } else {
+                        $stmt = $conn->prepare("UPDATE pizzas SET name = ?, description = ?, price_small = ?, price_medium = ?, price_large = ?, is_available = ? WHERE id = ?");
+                        $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $is_available, $pizza_id]);
+                    }
+                    header("Location: manage_pizza.php?success=updated");
+                    exit;
                 } else {
-                    $stmt = $conn->prepare("UPDATE pizzas SET name = ?, description = ?, price_small = ?, price_medium = ?, price_large = ?, is_available = ? WHERE id = ?");
-                    $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $is_available, $pizza_id]);
+                    // insert query
+                    if (empty($image_path)) {
+                        $image_path = 'images/default.jpg';
+                    }
+                    $stmt = $conn->prepare("INSERT INTO pizzas (name, description, price_small, price_medium, price_large, image, is_available) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                    $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $image_path, $is_available]);
+                    header("Location: manage_pizza.php?success=added");
+                    exit;
                 }
-                header("Location: manage_pizza.php?success=updated");
-                exit;
-            } else {
-                // insert new record
-                if (empty($image_path)) {
-                    $image_path = 'images/default.jpg'; // default placeholder if no image uploaded
-                }
-                $stmt = $conn->prepare("INSERT INTO pizzas (name, description, price_small, price_medium, price_large, image, is_available) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$name, $description, $price_small, $price_medium, $price_large, $image_path, $is_available]);
-                header("Location: manage_pizza.php?success=added");
-                exit;
+            } catch (PDOException $e) {
+                $error_msg = "Database Error saving pizza: " . $e->getMessage();
             }
-        } catch (PDOException $e) {
-            die("Database Error saving pizza: " . $e->getMessage());
         }
     }
 }
 
-// load edit data if edit_id is passed
+// load edit form data
 $edit_mode = false;
 $edit_pizza = null;
 if (isset($_GET['edit_id'])) {
@@ -144,7 +164,7 @@ if (isset($_GET['edit_id'])) {
     }
 }
 
-// success message logic
+// success msg
 if (isset($_GET['success'])) {
     if ($_GET['success'] === 'added') $success_msg = "New Pizza successfully added to the menu!";
     if ($_GET['success'] === 'updated') $success_msg = "Pizza details successfully updated!";
@@ -152,7 +172,7 @@ if (isset($_GET['success'])) {
     if ($_GET['success'] === 'status') $success_msg = "Pizza availability status successfully toggled!";
 }
 
-// load all pizzas for listing table
+// get all pizzas
 try {
     $stmt = $conn->query("SELECT * FROM pizzas ORDER BY id DESC");
     $pizzas = $stmt->fetchAll();
@@ -163,7 +183,7 @@ try {
 
 <div class="container my-5">
     <div class="row">
-        <!-- Sidebar Navigation (3 Columns) -->
+        <!-- sidebar -->
         <div class="col-lg-3 mb-4">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-danger text-white py-3">
@@ -193,7 +213,7 @@ try {
             </div>
         </div>
 
-        <!-- Main Content Area (9 Columns) -->
+        <!-- content -->
         <div class="col-lg-9">
             <div class="d-flex justify-content-between align-items-end mb-4">
                 <div>
@@ -202,7 +222,7 @@ try {
                 </div>
             </div>
 
-            <!-- Success Alerts -->
+            <!-- success alert -->
             <?php if (!empty($success_msg)): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <div class="d-flex align-items-center gap-2">
@@ -213,7 +233,18 @@ try {
                 </div>
             <?php endif; ?>
 
-            <!-- Add/Edit Form Card -->
+            <!-- error alert -->
+            <?php if (!empty($error_msg)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="material-symbols-outlined">error</span>
+                        <?= htmlspecialchars($error_msg) ?>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+
+            <!-- form -->
             <div class="card shadow-sm border-0 mb-5">
                 <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
@@ -226,31 +257,31 @@ try {
                 </div>
                 <div class="card-body">
                     <form action="manage_pizza.php" method="POST" enctype="multipart/form-data">
-                        <!-- ID Holder if updating -->
+                        <!-- hidden id -->
                         <?php if ($edit_mode): ?>
                             <input type="hidden" name="pizza_id" value="<?= $edit_pizza['id'] ?>">
                         <?php endif; ?>
 
                         <div class="row g-3">
-                            <!-- Pizza Name -->
+                            <!-- name field -->
                             <div class="col-md-6">
                                 <label for="name" class="form-label fw-bold">Pizza Name</label>
                                 <input type="text" class="form-control" id="name" name="name" value="<?= $edit_mode ? htmlspecialchars($edit_pizza['name']) : '' ?>" placeholder="e.g. Pepperoni Feast" required>
                             </div>
 
-                            <!-- Image Upload -->
+                            <!-- image upload field -->
                             <div class="col-md-6">
                                 <label for="image" class="form-label fw-bold">Pizza Image <?= $edit_mode ? '<span class="text-muted small fw-normal">(Optional if unchanged)</span>' : '<span class="text-danger">*</span>' ?></label>
                                 <input type="file" class="form-control" id="image" name="image" accept="image/*" <?= $edit_mode ? '' : 'required' ?>>
                             </div>
 
-                            <!-- Description -->
+                            <!-- desc field -->
                             <div class="col-12">
                                 <label for="description" class="form-label fw-bold">Description</label>
                                 <textarea class="form-control" id="description" name="description" rows="2" placeholder="Describe the pizza toppings, crust, sauce and allergen details..." required><?= $edit_mode ? htmlspecialchars($edit_pizza['description']) : '' ?></textarea>
                             </div>
 
-                            <!-- Pricing small, medium, large -->
+                            <!-- prices fields -->
                             <div class="col-md-4">
                                 <label for="price_small" class="form-label fw-bold">Small Price (৳)</label>
                                 <input type="number" class="form-control" id="price_small" name="price_small" value="<?= $edit_mode ? floatval($edit_pizza['price_small']) : '' ?>" step="0.01" min="0.01" placeholder="e.g. 12.99" required>
@@ -264,7 +295,7 @@ try {
                                 <input type="number" class="form-control" id="price_large" name="price_large" value="<?= $edit_mode ? floatval($edit_pizza['price_large']) : '' ?>" step="0.01" min="0.01" placeholder="e.g. 18.99" required>
                             </div>
 
-                            <!-- Availability status selection -->
+                            <!-- stock status dropdown -->
                             <div class="col-md-4 offset-md-8">
                                 <label for="is_available" class="form-label fw-bold">Default Availability</label>
                                 <select class="form-select" id="is_available" name="is_available">
@@ -282,7 +313,7 @@ try {
                 </div>
             </div>
 
-            <!-- Pizza List Inventory Table Card -->
+            <!-- pizza table -->
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-light py-3">
                     <h5 class="mb-0 fw-bold">Current Pizza Inventory</h5>

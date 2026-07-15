@@ -1,14 +1,14 @@
 <?php
-// DB connection & session start
+// db connection and start session
 require_once 'db.php';
 
-// check login
+// check if user logged in
 if (!isset($_SESSION['customer_id'])) {
     header("Location: login.php?redirect=cart.php");
     exit;
 }
 
-// remove item from cart
+// delete item
 if (isset($_GET['action']) && $_GET['action'] === 'remove' && isset($_GET['key'])) {
     $key = trim($_GET['key']);
     if (isset($_SESSION['cart'][$key])) {
@@ -18,7 +18,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'remove' && isset($_GET['key']
     exit;
 }
 
-// calculate totals
+// calculate total price
 $grand_total = 0.0;
 $item_count = 0;
 if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
@@ -28,7 +28,7 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     }
 }
 
-// header
+// navbar
 require_once 'header.php';
 ?>
 
@@ -38,7 +38,7 @@ require_once 'header.php';
         <div class="bg-danger mx-auto rounded" style="width: 60px; height: 4px;"></div>
     </div>
 
-    <!-- Alert Messages -->
+    <!-- messages -->
     <?php if (isset($_GET['removed']) && $_GET['removed'] == 1): ?>
         <div class="alert alert-warning alert-dismissible fade show" role="alert">
             <div class="d-flex align-items-center gap-2">
@@ -48,10 +48,28 @@ require_once 'header.php';
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     <?php endif; ?>
+    <?php if (isset($_GET['error']) && $_GET['error'] === 'empty_table'): ?>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined">error</span>
+                Table number is required to place a dine-in order.
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php elseif (isset($_GET['error']) && $_GET['error'] === 'invalid_table'): ?>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined">error</span>
+                Please enter a valid table number (between 1 and 50).
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
+
 
     <div class="row">
         <?php if (!empty($_SESSION['cart'])): ?>
-            <!-- Cart Items List (8 Columns) -->
+            <!-- cart item table -->
             <div class="col-lg-8 mb-4">
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-light border-bottom py-3">
@@ -104,7 +122,7 @@ require_once 'header.php';
                 </div>
             </div>
 
-            <!-- Order Summary & Checkout Form (4 Columns) -->
+            <!-- order total and checkout form -->
             <div class="col-lg-4">
                 <div class="card shadow-sm border-0 sticky-top" style="top: 85px;">
                     <div class="card-header bg-light border-bottom py-3">
@@ -124,7 +142,7 @@ require_once 'header.php';
                             <span class="h4 fw-bold text-danger mb-0 font-monospace">৳<?= number_format($grand_total, 2) ?></span>
                         </div>
 
-                        <!-- Place Dine-in Order Form -->
+                        <!-- checkout submit -->
                         <form action="place_order.php" method="POST" class="needs-validation">
                             <div class="mb-4">
                                 <label for="table_number" class="form-label fw-bold d-flex align-items-center gap-1">
@@ -144,7 +162,7 @@ require_once 'header.php';
                 </div>
             </div>
         <?php else: ?>
-            <!-- Empty Cart Screen -->
+            <!-- empty cart display -->
             <div class="col-12 text-center py-5">
                 <span class="material-symbols-outlined display-1 text-muted">shopping_cart_off</span>
                 <h3 class="mt-4 fw-bold text-secondary">Your Cart is Empty</h3>

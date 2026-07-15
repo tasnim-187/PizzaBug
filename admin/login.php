@@ -1,8 +1,8 @@
 <?php
-// include header (resolves paths and starts session)
+// import header layout
 require_once '../header.php';
 
-// redirect if already logged in
+// already logged in, go to dashboard
 if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true) {
     header("Location: dashboard.php");
     exit;
@@ -16,12 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($username) && !empty($password)) {
         try {
-            // get admin details
+            // check if admin exists
             $stmt = $conn->prepare("SELECT * FROM admin WHERE username = ?");
             $stmt->execute([$username]);
             $admin = $stmt->fetch();
 
-            // verify password (support hash and plain text)
+            // check password
             if ($admin && ($password === $admin['password'] || password_verify($password, $admin['password']))) {
                 unset($_SESSION['customer_id']);
                 unset($_SESSION['customer_email']);
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <p class="mb-0 small text-light opacity-75">PizzaBug Management Portal</p>
                 </div>
                 <div class="card-body p-4">
-                    <!-- Error Message -->
+                    <!-- show error -->
                     <?php if (!empty($error)): ?>
                         <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
                             <span class="material-symbols-outlined">error</span>

@@ -1,7 +1,7 @@
 <?php
 require_once 'db.php';
 
-// redirect if already logged in
+// already logged in, go home
 if (isset($_SESSION['customer_id'])) {
     header("Location: index.php");
     exit;
@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($password !== $confirm_password) {
             $error = 'Passwords do not match.';
         } else {
-            // check duplicate email
+            // check if email already registered
             $stmt = $conn->prepare("SELECT id FROM customers WHERE email = ?");
             $stmt->execute([$email]);
             if ($stmt->fetch()) {

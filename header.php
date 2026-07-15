@@ -1,16 +1,16 @@
 <?php
-// path helper for admin vs frontend folders
+// path helper for admin subfolder
 $is_admin_path = (strpos($_SERVER['SCRIPT_NAME'], '/admin/') !== false);
 $base_path = $is_admin_path ? '../' : '';
 
-// include db connection
+// db import
 if (file_exists($base_path . 'db.php')) {
     require_once $base_path . 'db.php';
 } else {
     require_once 'db.php';
 }
 
-// count total items in cart
+// total items in cart
 $cart_count = 0;
 if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     foreach ($_SESSION['cart'] as $item) {
@@ -24,9 +24,9 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PizzaBug - Fresh Pizza, Fast Service</title>
-    <!-- Bootstrap 5 CSS -->
+    <!-- bootstrap css cdn -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Google Fonts & Icons -->
+    <!-- google font stuff -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
     
@@ -62,7 +62,7 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 </head>
 <body>
 
-<!-- Navigation Bar -->
+<!-- navbar -->
 <nav class="navbar navbar-expand-lg navbar-dark bg-danger sticky-top shadow-sm">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="<?= $base_path ?>index.php">

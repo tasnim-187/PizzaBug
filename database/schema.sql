@@ -1,10 +1,10 @@
--- DB Setup
+-- database setup
 CREATE DATABASE IF NOT EXISTS `pizzabug_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE `pizzabug_db`;
 
 -- --------------------------------------------------------
 
--- Admin table
+-- admin table
 DROP TABLE IF EXISTS `admin`;
 CREATE TABLE `admin` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -12,13 +12,13 @@ CREATE TABLE `admin` (
   `password` VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Default admin (admin / password)
+-- default admin account
 INSERT INTO `admin` (`id`, `username`, `password`) VALUES
 (1, 'admin', '$2y$10$01JOsct3xm8J6w3H/LjpZ.Kk/9X/EbxS30YSd/gxQckeia2ybg0my');
 
 -- --------------------------------------------------------
 
--- Pizzas table
+-- pizzas table
 DROP TABLE IF EXISTS `pizzas`;
 CREATE TABLE `pizzas` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -31,7 +31,7 @@ CREATE TABLE `pizzas` (
   `is_available` TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Seed initial pizzas
+-- seed pizzas
 INSERT INTO `pizzas` (`id`, `name`, `description`, `price_small`, `price_medium`, `price_large`, `image`, `is_available`) VALUES
 (1, 'Margherita', 'Classic pizza with house-made tomato sauce, loaded with melted mozzarella cheese and a sprinkle of aromatic oregano.', 350.00, 490.00, 620.00, 'images/margherita.png', 1),
 (2, 'BBQ Chicken', 'Grilled chicken cubes tossed in smoky BBQ sauce, paired with crunchy capsicum, onions, and sweet corn over gooey mozzarella.', 450.00, 650.00, 820.00, 'images/bbq_chicken.png', 1),
@@ -42,7 +42,7 @@ INSERT INTO `pizzas` (`id`, `name`, `description`, `price_small`, `price_medium`
 
 -- --------------------------------------------------------
 
--- Customers table
+-- customers table
 DROP TABLE IF EXISTS `customers`;
 CREATE TABLE `customers` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -53,7 +53,7 @@ CREATE TABLE `customers` (
 
 -- --------------------------------------------------------
 
--- Orders table
+-- orders table
 DROP TABLE IF EXISTS `orders`;
 CREATE TABLE `orders` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -65,7 +65,7 @@ CREATE TABLE `orders` (
 
 -- --------------------------------------------------------
 
--- Order details (items)
+-- order details table
 DROP TABLE IF EXISTS `order_details`;
 CREATE TABLE `order_details` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,

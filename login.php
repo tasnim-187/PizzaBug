@@ -1,7 +1,7 @@
 <?php
 require_once 'db.php';
 
-// redirect if already logged in
+// already logged in, go to home
 if (isset($_SESSION['customer_id'])) {
     header("Location: index.php");
     exit;
@@ -24,9 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['customer_id'] = $customer['id'];
             $_SESSION['customer_email'] = $customer['email'];
             
-            // redirect to cart if they were redirected from there
-            if (isset($_GET['redirect']) && $_GET['redirect'] === 'cart') {
-                header("Location: cart.php");
+            // redirect to redirect target page if set
+            if (isset($_GET['redirect']) && in_array($_GET['redirect'], ['cart.php', 'index.php', 'cart'])) {
+                $redirect_page = ($_GET['redirect'] === 'cart') ? 'cart.php' : $_GET['redirect'];
+                header("Location: " . $redirect_page);
             } else {
                 header("Location: index.php");
             }

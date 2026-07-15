@@ -1,22 +1,28 @@
 <?php
-// include db connection
+// db connect
 require_once 'db.php';
 
-// redirect to home if page loaded directly or cart is empty
+// redirect if not post or cart empty
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['cart'])) {
     header("Location: index.php");
     exit;
 }
 
-$table_number = isset($_POST['table_number']) ? trim($_POST['table_number']) : '';
+$table_number_raw = isset($_POST['table_number']) ? trim($_POST['table_number']) : '';
 
 // check table number
-if (empty($table_number)) {
+if ($table_number_raw === '') {
     header("Location: cart.php?error=empty_table");
     exit;
 }
 
-// get total cart price
+$table_number = intval($table_number_raw);
+if ($table_number < 1 || $table_number > 50) {
+    header("Location: cart.php?error=invalid_table");
+    exit;
+}
+
+// total cart price
 $total_price = 0.0;
 foreach ($_SESSION['cart'] as $item) {
     $total_price += $item['price'] * $item['quantity'];
@@ -27,17 +33,17 @@ $order_id = 0;
 $error_message = "";
 
 try {
-    // transaction for inserting both order and order items safely
+    // start transaction
     $conn->beginTransaction();
 
-    // insert main order record
+    // insert order
     $stmt = $conn->prepare("INSERT INTO orders (table_number, total_price, status) VALUES (?, ?, 'Pending')");
     $stmt->execute([$table_number, $total_price]);
     
-    // get new order id
+    // get last order id
     $order_id = $conn->lastInsertId();
 
-    // insert order items
+    // insert details
     $stmtDetails = $conn->prepare("INSERT INTO order_details (order_id, pizza_id, size, quantity, unit_price) VALUES (?, ?, ?, ?, ?)");
     
     foreach ($_SESSION['cart'] as $item) {
@@ -50,21 +56,21 @@ try {
         ]);
     }
 
-    // commit db changes
+    // commit
     $conn->commit();
     $order_placed = true;
 
-    // clear cart
+    // clear cart session
     unset($_SESSION['cart']);
 
 } catch (Exception $e) {
-    // rollback on error
+    // rollback if db fails
     $conn->rollBack();
     $order_placed = false;
     $error_message = $e->getMessage();
 }
 
-// header
+// layout header
 require_once 'header.php';
 ?>
 
@@ -72,7 +78,7 @@ require_once 'header.php';
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
             <?php if ($order_placed): ?>
-                <!-- Success Receipt Card -->
+                <!-- success view -->
                 <div class="card shadow border-0 text-center p-4">
                     <div class="card-body">
                         <div class="text-success mb-3">
@@ -111,7 +117,7 @@ require_once 'header.php';
                     </div>
                 </div>
             <?php else: ?>
-                <!-- Error Card -->
+                <!-- error view -->
                 <div class="card shadow border-0 text-center p-4">
                     <div class="card-body">
                         <div class="text-danger mb-3">
@@ -136,6 +142,6 @@ require_once 'header.php';
 </div>
 
 <?php
-// footer
+// layout footer
 require_once 'footer.php';
 ?>

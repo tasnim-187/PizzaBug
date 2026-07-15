@@ -1,13 +1,13 @@
 <?php
 require_once '../header.php';
 
-// auth check
+// check admin session
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
     header("Location: login.php");
     exit;
 }
 
-// status updates
+// status update post handler
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $order_id = intval($_POST['order_id']);
     $new_status = isset($_POST['status']) ? trim($_POST['status']) : '';
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     }
 }
 
-// load all orders
+// get all orders
 try {
     $stmt = $conn->query("SELECT * FROM orders ORDER BY order_time DESC");
     $orders = $stmt->fetchAll();
@@ -35,7 +35,7 @@ try {
 
 <div class="container my-5">
     <div class="row">
-        <!-- Sidebar Navigation (3 Columns) -->
+        <!-- sidebar navigation -->
         <div class="col-lg-3 mb-4">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-danger text-white py-3">
@@ -65,7 +65,7 @@ try {
             </div>
         </div>
 
-        <!-- Main Content Area (9 Columns) -->
+        <!-- orders content main -->
         <div class="col-lg-9">
             <div class="d-flex justify-content-between align-items-end mb-4">
                 <div>
@@ -74,7 +74,7 @@ try {
                 </div>
             </div>
 
-            <!-- Success Alert -->
+            <!-- success message -->
             <?php if (isset($_GET['success']) && $_GET['success'] == 1): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <div class="d-flex align-items-center gap-2">
@@ -85,7 +85,7 @@ try {
                 </div>
             <?php endif; ?>
 
-            <!-- Orders Table Card -->
+            <!-- orders list table -->
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-light py-3">
                     <h5 class="mb-0 fw-bold">Active Orders List</h5>
@@ -106,7 +106,7 @@ try {
                             <?php $modals_html = ''; ?>
                             <?php if (count($orders) > 0): ?>
                                 <?php foreach ($orders as $order): 
-                                    // Set badge color depending on status
+                                    // status badge styling helper
                                     $badge_class = 'bg-warning text-dark';
                                     if ($order['status'] === 'Preparing') $badge_class = 'bg-info text-dark';
                                     if ($order['status'] === 'Served') $badge_class = 'bg-primary';
@@ -134,7 +134,7 @@ try {
                                             </form>
                                         </td>
                                         <td class="text-end px-3">
-                                            <!-- Button trigger modal -->
+                                            <!-- details button -->
                                             <button type="button" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#detailsModal<?= $order['id'] ?>">
                                                 <span class="material-symbols-outlined fs-6">receipt</span>
                                                 View Details
@@ -143,7 +143,7 @@ try {
                                     </tr>
 
                                     <?php ob_start(); ?>
-                                    <!-- Details Modal for this Order -->
+                                    <!-- order details popup -->
                                     <div class="modal fade" id="detailsModal<?= $order['id'] ?>" tabindex="-1" aria-labelledby="detailsModalLabel<?= $order['id'] ?>" aria-hidden="true">
                                         <div class="modal-dialog">
                                             <div class="modal-content text-start">
@@ -173,7 +173,7 @@ try {
                                                             </thead>
                                                             <tbody>
                                                                 <?php 
-                                                                // load order items
+                                                                // query order detail items
                                                                 $stmtDetails = $conn->prepare("
                                                                     SELECT od.*, p.name 
                                                                     FROM order_details od 
